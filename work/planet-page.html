@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在浏览器里观察一颗微型星球，改变食物和危险，看看小生物如何生活。">
+  <title>我的 AI 生命星球</title>
+  <style>/* PLANET_STYLES */</style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand"><span class="orbit-logo" aria-hidden="true"></span><span>我的 AI 生命星球</span></div>
+      <div class="masthead-tools">
+        <nav class="view-nav" aria-label="视图导航">
+          <a href="#world" id="worldLink" aria-current="page">星球</a>
+          <a href="#training" id="trainingLink">训练场</a>
+        </nav>
+        <button class="header-button" id="guide" aria-label="观察指南"><span aria-hidden="true">?</span><b>观察指南</b></button>
+      </div>
+    </div>
+  </header>
+  <main id="worldPage">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <div class="phase"><span aria-hidden="true"></span> 规则生态</div>
+        <h1 id="page-title">微光星球</h1>
+        <p>改变环境，观察小生命怎样觅食、繁殖与适应。</p>
+      </div>
+      <button class="reset-button" id="reset" type="button"><span aria-hidden="true">⟲</span> 重置世界</button>
+    </section>
+
+    <section class="stats world-stats" aria-label="生态概况">
+      <div class="stat"><span class="stat-label"><i class="stat-icon life-icon"></i> 存活生物</span><div><strong id="population">48</strong><small>个</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon birth-icon"></i> 自然出生</span><div><strong id="birthCount">0</strong><small>个</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon lineage-icon"></i> 最高世代</span><div><strong id="worldGeneration">0</strong><small>代</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon food-icon"></i> 可用食物</span><div><strong id="foodCount">78</strong><small>份</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon energy-icon"></i> 平均能量</span><div><strong id="meanEnergy">—</strong><small>%</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon loss-icon"></i> 累计死亡</span><div><strong id="deathCount">0</strong><small>个</small></div></div>
+    </section>
+
+    <div class="laboratory">
+      <section class="viewer" aria-label="星球视窗">
+        <div class="sky" id="sky">
+          <canvas id="planet" tabindex="0" aria-label="可旋转的微光星球。拖拽或用方向键转动视角，点击生物观察。"></canvas>
+          <div class="scene-heading">
+            <span class="scene-label">生态时间</span>
+            <div class="day">第 <strong id="day">01</strong> 天</div>
+          </div>
+          <div class="live" id="live"><i></i><span id="runStatus">运行中</span></div>
+          <div class="scene-caption"><span class="drag-icon" aria-hidden="true">✥</span> 拖拽旋转 · 点击观察</div>
+          <button type="button" id="center" class="center-button" title="回到初始视角" aria-label="回到初始视角">⌾</button>
+        </div>
+        <div class="viewer-toolbar">
+          <div class="playback">
+            <button class="play" type="button" id="play"><span aria-hidden="true" id="playIcon">Ⅱ</span><span id="playLabel">暂停</span></button>
+            <div class="rates" role="group" aria-label="运行速度">
+              <button type="button" data-rate="1" aria-pressed="true">1×</button>
+              <button type="button" data-rate="2" aria-pressed="false">2×</button>
+              <button type="button" data-rate="4" aria-pressed="false">4×</button>
+              <button type="button" data-rate="8" aria-pressed="false">8×</button>
+            </div>
+          </div>
+          <div class="map-key" aria-label="地图图例"><span><i class="key-creature"></i> 生物</span><span><i class="key-food"></i> 食物</span><span><i class="key-danger"></i> 危险区</span></div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="实验操作">
+        <section class="card controls" aria-labelledby="environment-title">
+          <div class="card-heading"><h2 id="environment-title">环境控制</h2><span class="heading-glyph" aria-hidden="true">⌘</span></div>
+          <div class="presets" role="group" aria-label="环境预设">
+            <button type="button" data-preset="mild" aria-pressed="true">宜居</button>
+            <button type="button" data-preset="drought" aria-pressed="false">干旱</button>
+            <button type="button" data-preset="storm" aria-pressed="false">风暴</button>
+          </div>
+          <div class="range-control">
+            <label for="fertility">食物再生</label><output for="fertility" id="fertilityValue">65%</output>
+            <input type="range" id="fertility" min="0" max="100" value="65">
+          </div>
+          <div class="range-control danger-range">
+            <label for="danger">危险强度</label><output for="danger" id="dangerValue">24%</output>
+            <input type="range" id="danger" min="0" max="100" value="24">
+          </div>
+          <div class="interventions">
+            <button id="feed" type="button" aria-label="补充 15 份食物">＋ 食物 <span>15</span></button>
+            <button id="release" type="button" aria-label="投放 8 个生物">＋ 生物 <span>8</span></button>
+          </div>
+        </section>
+
+        <section class="card specimen" aria-labelledby="specimen-heading">
+          <div class="card-heading"><h2 id="specimen-heading">个体观察</h2><span class="heading-glyph" aria-hidden="true">⌖</span></div>
+          <div class="specimen-selector">
+            <div class="specimen-picker"><label class="visually-hidden" for="specimen">选择个体</label><select id="specimen"></select></div>
+            <button type="button" class="specimen-link specimen-newest" id="specimenYoungest" hidden>观察最新幼体</button>
+          </div>
+          <div id="specimenBody">
+            <div class="specimen-name"><strong id="specimenTitle">个体 #001</strong><span id="strategy">觅食型</span></div>
+            <div class="creature-state"><i></i> <span id="action">探索</span></div>
+            <div id="specimenVitals">
+              <div class="meters">
+                <div><span>能量</span><progress id="energy" max="100" value="0" aria-label="能量"></progress><output id="energyValue">—</output></div>
+                <div><span>饥饿</span><progress id="hunger" max="100" value="0" aria-label="饥饿"></progress><output id="hungerValue">—</output></div>
+              </div>
+              <div class="specimen-meta"><span>年龄 <b id="age">—</b></span><span title="数值越高，移动耗能与危险伤害越低">生存能力 <b id="resilience">—</b></span></div>
+            </div>
+            <dl class="specimen-lineage" aria-label="谱系与性状">
+              <div><dt>世代</dt><dd id="specimenGeneration">第 0 代</dd></div>
+              <div><dt>直接后代</dt><dd id="specimenOffspring">0</dd></div>
+              <div class="specimen-parent"><dt>亲代</dt><dd><span id="specimenNoParent">—</span><button type="button" class="specimen-link" id="specimenParent" hidden></button></dd></div>
+              <div><dt>基础速度</dt><dd id="specimenSpeed">—</dd></div>
+              <div><dt>感知距离</dt><dd id="specimenVision" title="以星球半径为 1 的直线距离">—</dd></div>
+            </dl>
+          </div>
+          <p id="noSpecimen" hidden>当前没有可观察的生物。可以投放一批新生物。</p>
+        </section>
+      </aside>
+    </div>
+
+    <div class="observations">
+      <section class="card trends" aria-labelledby="trend-title">
+        <div class="card-heading"><h2 id="trend-title">生态趋势</h2><span class="subtle">最近 24 个模拟日</span></div>
+        <div class="chart-key"><span><i></i> 存活生物</span><span><i></i> 可用食物</span></div>
+        <canvas id="trend" role="img" aria-label="模拟日存活生物及可用食物变化"></canvas>
+      </section>
+      <section class="card event-card" aria-labelledby="event-title">
+        <div class="card-heading"><h2 id="event-title">观察日志</h2><span class="subtle">最近 5 条</span></div>
+        <ol id="events"></ol>
+      </section>
+    </div>
+    <footer><span id="saveState">自动保存在此浏览器</span><span>微光星球 · v0.1</span></footer>
+  </main>
+
+  <main id="trainingPage" hidden>
+    <section class="intro training-intro" aria-labelledby="training-title">
+      <div>
+        <div class="phase"><span aria-hidden="true"></span> 单生物实验</div>
+        <h1 id="training-title" tabindex="-1">觅食训练场</h1>
+        <p>用 Q-learning 学习何时觅食、探索和休息。</p>
+      </div>
+      <form id="trainingSetup" class="training-setup" aria-label="场景设置">
+        <label>随机种子<input id="trainingSeed" type="number" min="0" max="4294967295" step="1" value="374321" required></label>
+        <label>食物供给<select id="trainingScenario"><option value="normal">常规供给</option><option value="sparse">稀缺供给</option></select></label>
+        <label>初始食物<input id="trainingInitialFood" type="number" min="0" max="24" step="1" value="10" required></label>
+        <label>刷新间隔<input id="trainingSpawnEvery" type="number" min="0" max="120" step="1" value="5" aria-describedby="trainingSpawnHint" required></label>
+        <label>食物分布<select id="trainingDistribution"><option value="clustered">集中</option><option value="dispersed">分散</option></select></label>
+        <small id="trainingSpawnHint" class="visually-hidden">单位为行动步数，0 表示停止刷新。</small>
+        <button class="reset-button" type="submit">载入场景</button>
+        <button class="reset-button" id="trainingTransfer" type="button" hidden>带策略切换</button>
+      </form>
+    </section>
+
+    <section class="stats" aria-label="训练概况">
+      <div class="stat"><span class="stat-label"><i class="stat-icon life-icon"></i> 完成回合</span><div><strong id="trainingEpisodes">0</strong><small>回合</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon energy-icon"></i> 策略更新</span><div><strong id="trainingSteps">0</strong><small>步</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon food-icon"></i> 回合进食</span><div><strong id="trainingMeals">0</strong><small>份</small></div></div>
+      <div class="stat"><span class="stat-label"><i class="stat-icon loss-icon"></i> 回合奖励</span><div><strong id="trainingTotal">0</strong></div></div>
+    </section>
+
+    <div class="laboratory">
+      <section class="viewer training-viewer" aria-label="训练场视窗">
+        <div class="training-sky" id="trainingSky">
+          <canvas id="trainingCanvas" role="img" aria-label="生物附近的食物分布与感知范围"></canvas>
+          <div class="scene-heading">
+            <span class="scene-label" id="trainingSceneLabel">当前回合</span>
+            <div class="day"><strong id="trainingSceneDay">0.0</strong> 模拟日</div>
+          </div>
+          <div class="live paused" id="trainingRunState"><i></i><span id="trainingRunText">已暂停</span></div>
+          <div class="scene-caption training-legend" aria-hidden="true"><i class="key-creature"></i> 生物 <i class="key-food"></i> 食物 <i class="range-key"></i> 感知范围</div>
+        </div>
+        <div class="viewer-toolbar training-toolbar">
+          <div class="training-modes" role="group" aria-label="训练场模式">
+            <button type="button" id="trainingMode" aria-pressed="true">训练</button>
+            <button type="button" id="trainingManualMode" aria-pressed="false">手动试验</button>
+          </div>
+          <div class="training-actions" id="trainingAutomaticControls">
+            <button type="button" class="play" id="trainingToggle">开始训练</button>
+            <button type="button" id="trainingStep">单步训练</button>
+            <button type="button" id="trainingBatch">训练 25 回合</button>
+          </div>
+          <div class="training-actions training-manual" id="trainingManualControls" hidden>
+            <button type="button" data-training-action="forage">觅食</button>
+            <button type="button" data-training-action="explore">探索</button>
+            <button type="button" data-training-action="rest">休息</button>
+            <button type="button" id="trainingManualReset">重开试验</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="训练数据">
+        <section class="card" aria-labelledby="training-observation-title">
+          <div class="card-heading"><h2 id="training-observation-title">个体观测</h2><span class="subtle" id="trainingState">状态 —</span></div>
+          <div class="meters training-meters">
+            <div><span>能量</span><progress id="trainingEnergy" max="100" value="0" aria-label="训练个体能量"></progress><output id="trainingEnergyValue">—</output></div>
+            <div><span>饥饿</span><progress id="trainingHunger" max="100" value="0" aria-label="训练个体饥饿"></progress><output id="trainingHungerValue">—</output></div>
+          </div>
+          <dl class="training-reading">
+            <div><dt>饥饿状态</dt><dd id="trainingHungerStatus">—</dd></div>
+            <div><dt>感知内的食物</dt><dd id="trainingFood">—</dd></div>
+            <div><dt>回合内行动</dt><dd id="trainingEpisodeSteps">0 步</dd></div>
+          </dl>
+          <dl id="trainingValues" class="training-values" aria-label="当前状态的动作评分">
+            <div><dt>觅食</dt><dd id="trainingValueForage">0.000</dd></div>
+            <div><dt>探索</dt><dd id="trainingValueExplore">0.000</dd></div>
+            <div><dt>休息</dt><dd id="trainingValueRest">0.000</dd></div>
+          </dl>
+        </section>
+
+        <section class="card" aria-labelledby="training-step-title">
+          <div class="card-heading"><h2 id="training-step-title">上一步行动</h2><span class="subtle" id="trainingStepMode">—</span></div>
+          <div class="training-step-main"><strong id="trainingLastAction">—</strong><output id="trainingLastReward">—</output></div>
+          <dl class="training-reading">
+            <div><dt>进食奖励</dt><dd id="trainingRewardFood">—</dd></div>
+            <div><dt>移动扣分</dt><dd id="trainingRewardMove">—</dd></div>
+            <div><dt>死亡扣分</dt><dd id="trainingRewardDeath">—</dd></div>
+            <div id="trainingUpdateRow"><dt>动作评分更新</dt><dd id="trainingLastQ">—</dd></div>
+          </dl>
+        </section>
+      </aside>
+    </div>
+
+    <section class="card training-comparison" aria-labelledby="training-comparison-title">
+      <div class="card-heading">
+        <div><h2 id="training-comparison-title">策略对照</h2><p id="trainingComparisonNote">三种策略使用同一组测试种子。对照期间策略保持固定。</p></div>
+        <div class="training-comparison-actions">
+          <button class="reset-button" id="trainingEvaluate" type="button">运行对照</button>
+          <button class="reset-button" id="trainingDistributionEvaluate" type="button">分布对照</button>
+        </div>
+      </div>
+      <p id="trainingCompareStatus" class="visually-hidden" role="status"></p>
+      <table class="training-table" id="trainingComparison" hidden>
+        <caption class="visually-hidden" id="trainingComparisonCaption">各策略在相同测试种子上的表现</caption>
+        <thead><tr><th scope="col" id="trainingComparisonLabel">策略</th><th scope="col">平均进食</th><th scope="col">平均存活日</th><th scope="col">平均奖励</th><th scope="col">存活回合</th></tr></thead>
+        <tbody id="trainingComparisonRows"></tbody>
+      </table>
+    </section>
+    <section class="card training-experiment" aria-labelledby="training-experiment-title">
+      <div class="card-heading">
+        <div>
+          <h2 id="training-experiment-title">续训对照</h2>
+          <p>从当前策略创建两个续训分支，并保留一份冻结策略作为参照。</p>
+        </div>
+      </div>
+      <form class="experiment-setup" id="experimentSetup" aria-label="续训对照设置">
+        <label>分支 A 学习率<input id="experimentRateA" type="number" min="0" max="1" step="any" value="0.18" required></label>
+        <label>分支 B 学习率<input id="experimentRateB" type="number" min="0" max="1" step="any" value="0.06" required></label>
+        <label>续训食物分布<select id="experimentDistribution"><option value="clustered">集中</option><option value="dispersed" selected>分散</option></select></label>
+        <label>更新步数<input id="experimentSteps" type="number" min="1" max="12000" step="1" value="3000" required></label>
+        <label>评估种子<input id="experimentSeed" type="number" min="0" max="4294967295" step="1" required></label>
+        <button class="reset-button" id="experimentCreate" type="submit">创建对照</button>
+      </form>
+      <p class="experiment-status" id="experimentStatus" role="status"></p>
+      <div id="experimentResult" hidden>
+        <div class="experiment-progress-block">
+          <div class="experiment-progress-content">
+            <div class="experiment-source"><strong id="experimentSource">—</strong><span id="experimentScenario">—</span></div>
+            <div class="experiment-meter"><progress id="experimentProgress" max="1" value="0" aria-label="每个分支的续训进度"></progress><span id="experimentBudget">0 / 0 步</span></div>
+          </div>
+          <button class="reset-button" id="experimentToggle" type="button">开始续训</button>
+        </div>
+        <div class="experiment-results-heading">
+          <label>评估检查点<select id="experimentCheckpoint"></select></label>
+          <p>每 600 步及完成时评估，各分布使用相同的 8 个测试种子。</p>
+        </div>
+        <table class="training-table experiment-table">
+          <caption class="visually-hidden">冻结策略和续训分支在相同测试种子下的平均进食和存活回合</caption>
+          <thead><tr><th scope="col">策略</th><th scope="col">集中进食</th><th scope="col">集中存活</th><th scope="col">分散进食</th><th scope="col">分散存活</th></tr></thead>
+          <tbody id="experimentRows"></tbody>
+        </table>
+        <div class="training-file-actions experiment-downloads">
+          <button class="training-reset" id="experimentExportFrozen" type="button">导出冻结策略</button>
+          <button class="training-reset" id="experimentExportA" type="button">导出 A 策略</button>
+          <button class="training-reset" id="experimentExportB" type="button">导出 B 策略</button>
+          <button class="training-reset" id="experimentExport" type="button">导出对照</button>
+        </div>
+      </div>
+    </section>
+    <footer class="training-footer">
+      <span id="trainingSaveState" aria-live="polite">训练进度按种子和场景参数自动保存</span>
+      <div class="training-file-actions">
+        <button class="training-reset" id="trainingExport" type="button">导出检查点</button>
+        <button class="training-reset" id="trainingExportLegacy" type="button" hidden>导出旧版进度</button>
+        <button class="training-reset" id="trainingImport" type="button">导入策略</button>
+        <button class="training-reset" id="trainingReset" type="button">清空当前训练</button>
+      </div>
+      <input id="trainingCheckpointFile" type="file" accept=".json,application/json" hidden>
+    </footer>
+  </main>
+
+  <dialog id="helpDialog">
+    <div class="dialog-title"><h2>观察指南</h2><form method="dialog"><button class="icon-button" aria-label="关闭指南">×</button></form></div>
+    <ol class="guide-list">
+      <li>拖动星球查看背面。点击发光生物，或使用「个体观察」下拉菜单，查看它的状态。</li>
+      <li>绿色小点是食物，珊瑚色圆圈是危险区。食物被吃掉后会消失。同一片区域里的生物共享食物。</li>
+      <li>试试把环境切到「干旱」并选择 8 倍速。观察同一只生物的饥饿和能量，并在生态趋势里查看种群变化。</li>
+    </ol>
+    <details><summary>生物按什么规则行动？</summary><p>生物根据附近的食物、危险与自身状态，在探索、觅食、避险、休息之间切换。三种策略的感知距离、移动速度和避险范围不同。生物在能量耗尽或达到寿命上限时死亡。</p></details>
+    <details><summary>生物怎样繁殖？</summary><p>成年生物靠觅食积攒能量，条件满足时会消耗能量，在身边无性出芽。幼体继承亲代的基础速度与感知距离，少数后代的性状会有小幅变异。点击「观察最新幼体」即可查看世代和亲代。</p></details>
+    <details><summary>怎样使用训练场？</summary><p>打开「训练场」，用同一种子手动试验觅食和休息。训练后点「运行对照」，用同一组测试场景比较冻结策略、现有规则和一直休息的表现。</p></details>
+    <form method="dialog" class="dialog-actions"><button class="primary" value="close">开始观察</button></form>
+  </dialog>
+
+  <dialog id="resetDialog">
+    <div class="dialog-title"><h2>重置世界</h2></div>
+    <p>从第 1 天、同一批 48 个生物重新开始。当前星球进度将被覆盖。</p>
+    <form method="dialog" class="dialog-actions"><button value="cancel" autofocus>取消</button><button class="primary" value="reset">重新开始</button></form>
+  </dialog>
+
+  <dialog id="trainingResetDialog">
+    <div class="dialog-title"><h2>清空当前训练</h2></div>
+    <p>当前种子和场景参数下的策略评分与训练进度将被清空。</p>
+    <form method="dialog" class="dialog-actions"><button value="cancel" autofocus>取消</button><button class="primary" value="reset">清空训练</button></form>
+  </dialog>
+  <script>/* PLANET_SCRIPTS */</script>
+</body>
+</html>
