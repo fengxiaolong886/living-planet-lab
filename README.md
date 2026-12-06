@@ -1,5 +1,7 @@
 # Living Planet Lab
 
+[Play online](https://fengxiaolong886.github.io/living-planet-lab/)
+
 A browser-based artificial life simulator where creatures forage, reproduce, and evolve, with a separate sandbox for reinforcement learning experiments.
 
 ## Run locally
